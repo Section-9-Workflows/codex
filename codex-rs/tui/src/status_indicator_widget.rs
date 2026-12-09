@@ -318,7 +318,11 @@ impl StatusIndicator<'_> {
             spans.push(indicator);
             spans.push(" ".into());
         }
-        spans.extend(row.header_spans(now, label_columns));
+        if row.header.is_reasoning() {
+            spans.push("Working".into());
+        } else {
+            spans.extend(row.header_spans(now, label_columns));
+        }
         if !spans.is_empty() {
             spans.push(" ".into());
         }
@@ -358,6 +362,17 @@ impl StatusIndicator<'_> {
             usize::from(width),
         ));
         lines.extend(hook_overflow);
+        if row.header.is_reasoning() {
+            // Provider summaries can be paragraphs, not just short status labels.
+            let opts = RtOptions::new(usize::from(width))
+                .initial_indent(Line::from("  "))
+                .subsequent_indent(Line::from("  "))
+                .break_words(/*break_words*/ true);
+            lines.extend(word_wrap_lines(
+                row.header().lines().map(|line| vec![Span::raw(line.to_owned())]),
+                opts,
+            ));
+        }
         lines.extend(row.wrapped_details_lines(width));
         lines
     }
