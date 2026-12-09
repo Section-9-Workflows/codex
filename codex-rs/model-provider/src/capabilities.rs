@@ -33,7 +33,12 @@ impl Default for ProviderCapabilities {
 impl ProviderCapabilities {
     pub(crate) fn from_config(info: &ModelProviderInfo) -> Self {
         let defaults = Self {
+            // The localhost Chat Completions relay uses client-side summarization.
             remote_compaction: if info.is_openai()
+                && info.base_url.as_deref().is_some_and(|url| url.starts_with("http://127.0.0.1:"))
+            {
+                RemoteCompactionSupport::Unsupported
+            } else if info.is_openai()
                 || is_azure_responses_provider(&info.name, info.base_url.as_deref())
             {
                 RemoteCompactionSupport::V2
